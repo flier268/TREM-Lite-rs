@@ -84,8 +84,10 @@ pub fn draw(p: &Painter, top: f32, bottom: f32, view: &View) {
     if view.map.expected > 0 {
         tags.push(Tag {
             y: middle(view.map.expected.min(9)),
-            title: "預估最大".into(),
-            value: String::new(),
+            // The app's own estimate, which colours the map; the headline's
+            // 預估最大 is the agency's, and the two can differ.
+            title: "地圖預估".into(),
+            value: "各鄉鎮最大".into(),
             own: false,
         });
     }
