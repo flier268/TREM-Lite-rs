@@ -230,8 +230,7 @@ if [ "$mode" = any ]; then
 else
   if [ "$kind" = "--release" ]; then
     # The previous release, not the previous tag.
-    since="$(git tag --list 'v[0-9]*' --sort=-v:refname |
-      grep -v "^v${label}\$" | head -n 1 || true)"
+    since="$(bash "$(dirname "$0")/since.sh" --release "$label")"
   else
     since="$(bash "$(dirname "$0")/since.sh")"
   fi

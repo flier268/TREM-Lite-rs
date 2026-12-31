@@ -1,14 +1,29 @@
 #!/usr/bin/env bash
 # The tag that the next snapshot is compared with: the last tag before HEAD that
 # users got. A snapshot whose build failed keeps its tag and stays a draft, so
-# its changes are news until a later snapshot is published. Prints nothing when
-# there is no such tag.
+# its changes are news until a later snapshot is published.
+#
+# With --release, the release before <label>, whatever snapshots came between.
+#
+# With no such tag, the commit this repository was forked at.
 #
 # release.yml and ci.yml both ask this, so that exactly one of them builds a push,
 # and notes.sh starts a snapshot's note here.
 #
-# Usage:  tool/release/since.sh
+# Usage:  tool/release/since.sh [--release <label>]
 set -euo pipefail
+
+# A fork does not bring the tags along. What came before was released by
+# ExpTechTW/TREM-Lite, and its older commits have entries without the
+# `Platform:` that notes.sh insists on.
+readonly FORKED_AT=9889dec
+
+if [ "${1:-}" = "--release" ]; then
+  label="${2:?label required}"
+  tag="$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -vFx "v$label" | head -n 1 || true)"
+  printf '%s\n' "${tag:-$FORKED_AT}"
+  exit 0
+fi
 
 readonly repo_slug="${GITHUB_REPOSITORY:-ExpTechTW/TREM-Lite}"
 readonly token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
@@ -33,4 +48,4 @@ tag="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
 while [[ "$tag" =~ ^[0-9]{2}w[0-9]+[a-z]+$ ]] && ! published "$tag"; do
   tag="$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)"
 done
-printf '%s\n' "$tag"
+printf '%s\n' "${tag:-$FORKED_AT}"
