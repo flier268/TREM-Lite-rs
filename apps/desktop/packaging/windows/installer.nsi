@@ -8,6 +8,9 @@
 ;                       calls it with `/P /R /UPDATE /ARGS …`; its /P, a window
 ;                       with a progress bar only, is taken as /S.
 
+; Paths with `\`: NSIS on Windows finds no file behind a `/`, elsewhere it
+; takes both.
+
 Unicode true
 SetCompressor /SOLID lzma
 ManifestDPIAware true
@@ -43,8 +46,8 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "ExpTech"
 VIAddVersionKey /LANG=0 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=0 "ProductVersion" "${VERSION}"
 
-!define MUI_ICON "${ICONS}/icon.ico"
-!define MUI_UNICON "${ICONS}/icon.ico"
+!define MUI_ICON "${ICONS}\icon.ico"
+!define MUI_UNICON "${ICONS}\icon.ico"
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -122,7 +125,7 @@ Section
   SetOutPath "$INSTDIR"
   File "/oname=${EXE}" "${PROGRAM}"
   ; What notifications are shown with (src/notify.rs).
-  File "/oname=icon.png" "${ICONS}/icon.png"
+  File "/oname=icon.png" "${ICONS}\icon.png"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ; On the first install only: whoever deleted a shortcut does not want it back.
