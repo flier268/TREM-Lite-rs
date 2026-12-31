@@ -150,6 +150,13 @@ if [ "${1:-}" = "--write" ]; then
     "$root/apps/desktop/Cargo.toml"
   perl -0pi -e 's/^(name = "trem-lite"\nversion = )"[^"]*"/${1}"'"$semver"'"/m' \
     "$root/apps/desktop/Cargo.lock"
+  # A pattern that found nothing changes nothing, and says nothing either.
+  for f in Cargo.toml Cargo.lock; do
+    if ! grep -qFx "version = \"$semver\"" "$root/apps/desktop/$f"; then
+      echo "error: apps/desktop/$f did not take the version $semver" >&2
+      exit 1
+    fi
+  done
   echo "stamped $semver (label $label, code $code)"
   exit 0
 fi
