@@ -91,4 +91,4 @@ gh run rerun <run id> --failed
 
 快照通常二十分鐘內會發布，macOS 要排隊時會更久。GitHub 的 macOS 機器很少，所以兩種 macOS 版本在同一台上先後編譯，每次發布只需要排到一台。
 
-沒發布成功的快照，內容會出現在下一個快照的更新日誌（`tool/release/since.sh` 從上一個已發布的快照算起）。
+沒發布成功的快照，內容會出現在下一個快照的更新日誌（`tool/release/since.sh` 從上一個已發布的快照算起；還沒發布過時，從分叉自 ExpTechTW/TREM-Lite 的 commit 算起）。

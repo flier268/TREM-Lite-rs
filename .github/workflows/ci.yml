@@ -101,6 +101,15 @@ jobs:
           bash <(curl -sSf https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) >/dev/null
           ./actionlint -shellcheck= .github/workflows/*.yml
 
+      # release.yml writes the note last, after every build, and a note that
+      # cannot be written throws the whole snapshot away.
+      - name: Release note gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash tool/release/notes.sh snapshot 0
+          bash tool/release/notes.sh release 0 --release >/dev/null
+
       # Whether release.yml compiles this push, for `build` below. The same
       # question as there, a changelog entry since the last published snapshot,
       # so that exactly one of the two compiles it.
@@ -116,7 +125,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           since="$(bash tool/release/since.sh)"
-          if [ "$since" != "$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)" ]; then
+          last="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
+          if [ -n "$last" ] && [ "$since" != "$last" ]; then
             sleep 90
             since="$(bash tool/release/since.sh)"
           fi
