@@ -228,6 +228,11 @@ pub fn cell(p: &Painter, at: Rect, level: u8, size: f32) {
     );
 }
 
+/// What a button on a part that drags the window is sensitive to. Such a part
+/// has the system move the window as soon as it is pressed, and the button never
+/// hears that the pointer was let go; so the button takes the drag from it.
+pub const OVER_DRAG: Sense = Sense::CLICK.union(Sense::FOCUSABLE).union(Sense::DRAG);
+
 /// A small button with a word on it, filled when `on`; its width goes by the
 /// word. `right` is its right edge, `y` its middle.
 pub fn word_button(ui: &mut Ui, right: f32, y: f32, word: &str, on: bool) -> Response {
@@ -350,4 +355,42 @@ impl Scroll {
 /// Quick to start and slow to arrive.
 pub fn ease(t: f32) -> f32 {
     1.0 - (1.0 - t).powi(3)
+}
+
+/// A window of `size` whose pointer comes to `at`, presses and lets go: what it
+/// asks for while it is pressed, and once it is let go.
+#[cfg(test)]
+pub fn click<A>(
+    size: [f64; 2],
+    at: Pos2,
+    mut show: impl FnMut(&mut Ui) -> Vec<A>,
+) -> (Vec<A>, Vec<A>) {
+    let ctx = Context::default();
+    prepare(&ctx);
+    let screen = Rect::from_min_size(Pos2::ZERO, size.map(|side| side as f32).into());
+    let mut time = 0.0;
+    let mut frames = |events: Vec<egui::Event>| {
+        let mut acts = Vec::new();
+        for events in [events, Vec::new()] {
+            time += 0.2;
+            let input = egui::RawInput {
+                screen_rect: Some(screen),
+                time: Some(time),
+                events,
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| acts.extend(show(ui)));
+            // Nothing is painted.
+            output.textures_delta.clear();
+        }
+        acts
+    };
+    let button = |pressed| egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frames(vec![egui::Event::PointerMoved(at)]);
+    (frames(vec![button(true)]), frames(vec![button(false)]))
 }
