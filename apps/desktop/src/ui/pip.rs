@@ -3,7 +3,7 @@
 
 use egui::{pos2, Id, Rect, Sense, Ui};
 
-use super::{css, face, headline, icon, icons, text, At, GROUND, INK, RAISED};
+use super::{css, face, headline, icon, icons, text, At, GROUND, INK, OVER_DRAG, RAISED};
 use crate::core::view::Panel;
 
 pub const SIZE: [f64; 2] = [340.0, 124.0];
@@ -47,7 +47,7 @@ pub fn show(ui: &mut Ui, panel: &Panel) -> Option<Act> {
         ];
         for (x, picture, name, does) in buttons {
             let at = Rect::from_center_size(middle + egui::vec2(x, 0.0), size);
-            let button = ui.interact(at, Id::unique(name), Sense::click());
+            let button = ui.interact(at, Id::unique(name), OVER_DRAG);
             let (fill, ink) = if button.hovered() {
                 (INK, GROUND)
             } else {
@@ -72,4 +72,33 @@ pub fn show(ui: &mut Ui, panel: &Panel) -> Option<Act> {
         }
     }
     act
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::click;
+
+    fn clicked(x: f32, y: f32) -> (Vec<Act>, Vec<Act>) {
+        let panel = Panel::default();
+        click(SIZE, pos2(x, y), |ui| {
+            show(ui, &panel).into_iter().collect()
+        })
+    }
+
+    #[test]
+    fn its_buttons_do_not_drag_the_window() {
+        let (pressed, released) = clicked(98.0, 62.0);
+        assert!(pressed.is_empty());
+        assert!(matches!(released[..], [Act::Return]));
+        let (pressed, released) = clicked(242.0, 62.0);
+        assert!(pressed.is_empty());
+        assert!(matches!(released[..], [Act::Close]));
+    }
+
+    #[test]
+    fn its_card_drags_the_window() {
+        let (pressed, _) = clicked(170.0, 110.0);
+        assert!(matches!(pressed[..], [Act::Drag]));
+    }
 }

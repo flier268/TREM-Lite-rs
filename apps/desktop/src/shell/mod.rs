@@ -158,6 +158,12 @@ impl App {
     /// Bring the main window to the front, open or not.
     fn focus_main(&mut self, event_loop: &ActiveEventLoop) {
         set_dock(true);
+        let behind = |m: &Main| m.shown && !m.gl.window.has_focus();
+        if wayland(event_loop) && self.main.as_ref().is_some_and(behind) {
+            // An open window cannot come forward there, and a new one opens in
+            // front: this one is made anew.
+            self.main = None;
+        }
         if self.main.is_none() {
             if let Err(e) = self.open_main(event_loop) {
                 log::error!(target: "window", "無法開啟主視窗：{e}");
@@ -271,6 +277,10 @@ impl App {
     // ─── the settings ───────────────────────────────────────────────────────
 
     fn open_settings(&mut self, event_loop: &ActiveEventLoop) {
+        if wayland(event_loop) {
+            // As the main window, see `focus_main`.
+            self.settings = None;
+        }
         if let Some((gl, _)) = &self.settings {
             gl.window.set_minimized(false);
             gl.window.focus_window();

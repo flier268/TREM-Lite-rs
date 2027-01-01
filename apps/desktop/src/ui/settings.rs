@@ -13,7 +13,7 @@ use super::icons::{self, Icon};
 use super::station_menu::{Picked, StationMenu};
 use super::stations::{by_place, listed_under, CityStations};
 use super::{css, ease, face, focus_ring, icon, rect, text, At, Scroll};
-use super::{BAR, GROUND, INK, LINE, RAISED};
+use super::{BAR, GROUND, INK, LINE, OVER_DRAG, RAISED};
 use crate::config::{Config, IdleMap};
 use crate::core::types::Stations;
 
@@ -267,7 +267,7 @@ impl Settings {
 
         for (n, (tab, name, picture)) in TABS.into_iter().enumerate() {
             let at = rect(10.0, 66.0 + n as f32 * 42.0, SIDEBAR - 20.0, 38.0);
-            let button = ui.interact(at, Id::unique(("tab", n)), Sense::click());
+            let button = ui.interact(at, Id::unique(("tab", n)), OVER_DRAG);
             let (fill, ink) = match (tab == self.tab, button.hovered()) {
                 (true, _) => (INK, GROUND),
                 (_, true) => (RAISED, INK),
@@ -315,7 +315,7 @@ impl Settings {
         ];
         for (from_right, picture, name, act) in buttons {
             let at = rect(all.right() - from_right, 17.0, 34.0, 34.0);
-            let button = ui.interact(at, Id::unique(name), Sense::click());
+            let button = ui.interact(at, Id::unique(name), OVER_DRAG);
             if button.hovered() {
                 p.rect_filled(at, 6, RAISED);
             }
@@ -562,5 +562,45 @@ impl Settings {
             }
             self.confirm_reset = !sure && !cancelled;
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::click;
+
+    fn clicked(x: f32, y: f32) -> (Vec<Act>, Vec<Act>, Tab) {
+        let mut settings = Settings::new(Tab::General, Arc::default());
+        let (pressed, released) = click(SIZE, pos2(x, y), |ui| settings.show(ui));
+        (pressed, released, settings.tab)
+    }
+
+    /// A window that the system moves never hears that the pointer was let go.
+    #[test]
+    fn a_button_in_the_title_bar_does_not_drag_the_window() {
+        let right = SIZE[0] as f32;
+        let (pressed, released, _) = clicked(right - 31.0, 34.0);
+        assert!(pressed.is_empty());
+        assert!(matches!(released[..], [Act::Close]));
+        let (pressed, released, _) = clicked(right - 69.0, 34.0);
+        assert!(pressed.is_empty());
+        assert!(matches!(released[..], [Act::Minimize]));
+    }
+
+    #[test]
+    fn a_page_opens_without_dragging_the_window() {
+        let (pressed, released, tab) = clicked(60.0, 127.0);
+        assert!(pressed.is_empty() && released.is_empty());
+        assert_eq!(tab, Tab::Alerts);
+    }
+
+    #[test]
+    fn the_rest_of_the_frame_drags_the_window() {
+        for (x, y) in [(500.0, 34.0), (60.0, 400.0)] {
+            let (pressed, released, _) = clicked(x, y);
+            assert!(matches!(pressed[..], [Act::Drag]));
+            assert!(released.is_empty());
+        }
     }
 }
